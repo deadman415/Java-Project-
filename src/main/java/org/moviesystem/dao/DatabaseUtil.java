@@ -6,9 +6,24 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 public class DatabaseUtil {
-    private static final String URL = "jdbc:mysql://localhost:3306/movies";
-    private static final String USER = "root";
-    private static final String PASSWORD = "deadman415";
+    private static final String HOST_URL = env("MOVIES_DB_HOST_URL", "jdbc:mysql://localhost:3306/");
+    private static final String URL = HOST_URL + "movies";
+    private static final String USER = env("MOVIES_DB_USER", "root");
+    private static final String PASSWORD = requireEnv("MOVIES_DB_PASSWORD");
+
+    private static String env(String name, String fallback) {
+        String value = System.getenv(name);
+        return (value == null || value.isEmpty()) ? fallback : value;
+    }
+
+    private static String requireEnv(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isEmpty()) {
+            throw new IllegalStateException("Missing required environment variable: " + name);
+        }
+        return value;
+    }
+
     public static Connection getConnection() throws SQLException {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
@@ -24,8 +39,7 @@ public class DatabaseUtil {
     public static void initializeDatabase() {
         Connection conn = null;
         try {
-            String baseUrl = "jdbc:mysql://localhost:3306/";
-            conn = DriverManager.getConnection(baseUrl, USER, PASSWORD);
+            conn = DriverManager.getConnection(HOST_URL, USER, PASSWORD);
             Statement stmt = conn.createStatement();
             
             // Create database

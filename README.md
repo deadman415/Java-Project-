@@ -44,12 +44,7 @@ On startup, `DatabaseUtil.initializeDatabase()` creates a `movies` database (if 
 - `movies` — core movie data, with foreign keys to `directors` and `languages`
 - `movie_actors`, `movie_genres` — many-to-many junction tables
 
-`UserDAO.initializeUsersTable()` creates an `accounts` table and seeds two default logins:
-
-| Username | Password | Role  |
-|----------|----------|-------|
-| admin    | admin123 | admin |
-| user     | user123  | user  |
+`UserDAO.initializeUsersTable()` creates an `accounts` table and seeds an `admin` and a `user` login on first run. Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes, never in plaintext. Set `MOVIES_ADMIN_PASSWORD` / `MOVIES_USER_PASSWORD` before first launch to choose them; otherwise a random password is generated and printed once to the console. Any legacy plaintext rows are upgraded to hashes on the account's next successful login.
 
 ## Prerequisites
 
@@ -59,15 +54,19 @@ On startup, `DatabaseUtil.initializeDatabase()` creates a `movies` database (if 
 
 ## Setup
 
-1. **Configure the database connection.** Connection details currently live in `src/main/java/org/moviesystem/dao/DatabaseUtil.java` — update `URL`, `USER`, and `PASSWORD` to match your local MySQL instance:
+1. **Configure the database connection** with environment variables (nothing is hardcoded):
 
-   ```java
-   private static final String URL = "jdbc:mysql://localhost:3306/movies";
-   private static final String USER = "root";
-   private static final String PASSWORD = "your-password";
+   | Variable | Required | Default |
+   |----------|----------|---------|
+   | `MOVIES_DB_PASSWORD` | yes | - |
+   | `MOVIES_DB_USER` | no | `root` |
+   | `MOVIES_DB_HOST_URL` | no | `jdbc:mysql://localhost:3306/` |
+   | `MOVIES_ADMIN_PASSWORD` | no | random, printed once |
+   | `MOVIES_USER_PASSWORD` | no | random, printed once |
+
+   ```bash
+   export MOVIES_DB_PASSWORD="your-mysql-password"
    ```
-
-   > ⚠️ This file currently has a real MySQL password hardcoded and committed to the repo. Rotate that password and move credentials to an environment variable or an untracked config file before sharing or deploying this project further.
 
 2. **Build the project:**
 
@@ -83,10 +82,10 @@ On startup, `DatabaseUtil.initializeDatabase()` creates a `movies` database (if 
 
    (or run `LoginFrame` directly from your IDE)
 
-   The app will create the `movies` database, required tables, and the default `admin`/`user` accounts automatically on first launch.
+   The app will create the `movies` database, required tables, and the `admin`/`user` accounts automatically on first launch.
 
-4. **Log in** with `admin` / `admin123` (full access) or `user` / `user123` (read-only), then change the default passwords for anything beyond local testing.
+4. **Log in** as `admin` (full access) or `user` (read-only) using the passwords you set, or the ones printed to the console on first run.
 
 ## Notes
 
-- This is a learning/coursework-style project — there's no password hashing, input sanitization is minimal, and the schema is created imperatively in Java rather than via migrations.
+- This is a learning/coursework-style project: input sanitization is minimal and the schema is created imperatively in Java rather than via migrations.
